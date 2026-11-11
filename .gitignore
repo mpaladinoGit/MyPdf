@@ -1,0 +1,14 @@
+# Subprojeto independente (possui seu próprio repositório Git)
+SentinelAV/
+
+# Pastas de compilação PyInstaller / Python
+build/
+dist/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Instaladores binários pesados (>100MB vão para GitHub Releases)
+*.exe
+*.lnk
+*.log
