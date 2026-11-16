@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QLineEdit,
+    QComboBox,
     QTabWidget,
     QMenu,
     QMessageBox,
@@ -92,7 +93,7 @@ class PDFDocumentTab(QWidget):
         zoom_out_btn.clicked.connect(lambda: self.scale_zoom(0.88))
         nav_layout.addWidget(zoom_out_btn)
 
-        self.zoom_lbl = QLabel("135%")
+        self.zoom_lbl = QLabel("150%")
         self.zoom_lbl.setMinimumWidth(48)
         self.zoom_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         nav_layout.addWidget(self.zoom_lbl)
@@ -107,6 +108,16 @@ class PDFDocumentTab(QWidget):
         fit_btn.setObjectName("secondaryBtn")
         fit_btn.clicked.connect(self.fit_to_width)
         nav_layout.addWidget(fit_btn)
+
+        # Seletor de Nitidez / Supersampling de Renderização
+        self.quality_combo = QComboBox()
+        self.quality_combo.addItem("✨ Nitidez Ultra HD (300 DPI)", 2.5)
+        self.quality_combo.addItem("💎 Nitidez Máxima (400 DPI)", 3.5)
+        self.quality_combo.addItem("⚡ Nitidez Padrão (180 DPI)", 1.6)
+        self.quality_combo.setCurrentIndex(0)
+        self.quality_combo.setToolTip("Controla a resolução interna de renderização (Supersampling Anti-Aliasing)")
+        self.quality_combo.currentIndexChanged.connect(self._on_quality_changed)
+        nav_layout.addWidget(self.quality_combo)
 
         nav_layout.addStretch()
 
@@ -231,7 +242,7 @@ class PDFDocumentTab(QWidget):
         self.thumb_list.blockSignals(True)
         self.thumb_list.clear()
         for idx in range(self.engine.page_count):
-            png_bytes = self.engine.render_thumbnail_png(idx, max_width=125)
+            png_bytes = self.engine.render_thumbnail_png(idx, max_width=260)
             pix = QPixmap()
             pix.loadFromData(png_bytes, "PNG")
             item = QListWidgetItem(QIcon(pix), f"Página {idx + 1}")
@@ -240,6 +251,11 @@ class PDFDocumentTab(QWidget):
         if 0 <= self.canvas.page_index < self.thumb_list.count():
             self.thumb_list.setCurrentRow(self.canvas.page_index)
         self.thumb_list.blockSignals(False)
+
+    def _on_quality_changed(self, idx: int):
+        factor = float(self.quality_combo.currentData() or 2.5)
+        self.canvas.set_render_quality(factor)
+        self.status_changed.emit(f"Modo de visualização atualizado: {self.quality_combo.currentText()}")
 
     def _check_if_page_needs_ocr(self):
         if not self.engine.doc or self.engine.page_count == 0:
@@ -254,7 +270,7 @@ class PDFDocumentTab(QWidget):
         # Atualiza a miniatura da página atual
         idx = self.canvas.page_index
         if 0 <= idx < self.thumb_list.count():
-            png_bytes = self.engine.render_thumbnail_png(idx, max_width=125)
+            png_bytes = self.engine.render_thumbnail_png(idx, max_width=260)
             pix = QPixmap()
             pix.loadFromData(png_bytes, "PNG")
             self.thumb_list.item(idx).setIcon(QIcon(pix))

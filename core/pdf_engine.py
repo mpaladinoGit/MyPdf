@@ -12,6 +12,14 @@ from dataclasses import dataclass
 from typing import List, Tuple, Optional, Dict, Any
 import fitz  # PyMuPDF
 
+# Configura nível máximo de Anti-Aliasing (8 bits) e nitidez de linhas vetoriais no motor MuPDF
+try:
+    _fitz_tools = fitz.Tools()
+    _fitz_tools.set_aa_level(8)
+    _fitz_tools.set_graphics_min_line_width(0.25)
+except Exception:
+    pass
+
 
 @dataclass
 class TextBlockInfo:
@@ -154,6 +162,27 @@ class PDFDocumentEngine:
         r = self.doc[page_index].rect
         return (r.width, r.height)
 
+    def render_page_raw_rgb(
+        self,
+        page_index: int,
+        zoom: float = 1.5,
+        supersample: float = 2.5,
+    ) -> Tuple[bytes, int, int, int, int, int]:
+        """
+        Renderiza a página com Supersampling (Ultra HD / Retina) direto em buffer RGB888 sem perdas.
+        Retorna (rgb_samples, pix_w, pix_h, stride, logical_w, logical_h).
+        """
+        if not self.doc or not (0 <= page_index < len(self.doc)):
+            raise IndexError("Índice de página inválido.")
+        page = self.doc[page_index]
+        logical_w = max(1, int(round(page.rect.width * zoom)))
+        logical_h = max(1, int(round(page.rect.height * zoom)))
+
+        effective_scale = zoom * max(1.0, supersample)
+        mat = fitz.Matrix(effective_scale, effective_scale)
+        pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB, alpha=False, annots=True)
+        return bytes(pix.samples), pix.width, pix.height, pix.stride, logical_w, logical_h
+
     def render_page_png_bytes(
         self,
         page_index: int,
@@ -165,17 +194,17 @@ class PDFDocumentEngine:
             raise IndexError("Índice de página inválido.")
         page = self.doc[page_index]
         mat = fitz.Matrix(zoom, zoom)
-        pix = page.get_pixmap(matrix=mat, alpha=False)
+        pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB, alpha=False, annots=True)
         return pix.tobytes("png"), pix.width, pix.height
 
-    def render_thumbnail_png(self, page_index: int, max_width: int = 140) -> bytes:
-        """Renderiza miniatura rápida para a barra lateral."""
+    def render_thumbnail_png(self, page_index: int, max_width: int = 260) -> bytes:
+        """Renderiza miniatura em alta definição (2x HiDPI) para a barra lateral."""
         if not self.doc or not (0 <= page_index < len(self.doc)):
             return b""
         page = self.doc[page_index]
         w = page.rect.width or 595.0
         scale = max_width / w
-        pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+        pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), colorspace=fitz.csRGB, alpha=False, annots=True)
         return pix.tobytes("png")
 
     # ------------------------------------------------------------------

@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import List, Tuple, Optional, Callable
 from PyQt6.QtCore import Qt, QRect, QRectF, QPointF, pyqtSignal
 from PyQt6.QtGui import (
+    QImage,
     QPixmap,
     QPainter,
     QPen,
@@ -23,7 +24,8 @@ from ui.dialogs import TextEditDialog, SignatureOrImageDialog
 
 class PDFPageCanvas(QWidget):
     """
-    Renderiza a página atual do PDF em alta definição e gerencia a interação com o mouse:
+    Renderiza a página atual do PDF em alta definição (Supersampling Ultra HD / Retina)
+    e gerencia a interação com o mouse:
     - 'select'    : Selecionar texto com o mouse (Ctrl+C, menu de contexto, grifar ou ocultar seleção)
     - 'edit_text' : Clicar em qualquer linha/bloco de texto existente do PDF para alterar seu texto
     - 'add_text'  : Clicar em qualquer ponto da página para inserir novo texto
@@ -41,10 +43,13 @@ class PDFPageCanvas(QWidget):
         super().__init__(parent)
         self.engine = engine
         self.page_index: int = 0
-        self.zoom: float = 1.35
+        self.zoom: float = 1.50
+        self.supersample: float = 2.5  # Ultra HD 300 DPI Supersampling
         self.tool_mode: str = "select"
 
         self._pixmap: Optional[QPixmap] = None
+        self._logical_w: int = 600
+        self._logical_h: int = 800
         self._text_blocks: List[TextBlockInfo] = []
         self._hovered_block: Optional[TextBlockInfo] = None
 
@@ -103,6 +108,11 @@ class PDFPageCanvas(QWidget):
             self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
         self.update()
 
+    def set_render_quality(self, supersample: float):
+        """Define o fator de Supersampling (ex: 1.5 = HD, 2.5 = Ultra HD 300 DPI, 3.5 = Máxima 400 DPI)."""
+        self.supersample = max(1.0, min(4.0, supersample))
+        self.reload_page()
+
     def reload_page(self, page_index: Optional[int] = None, new_zoom: Optional[float] = None):
         if page_index is not None:
             self.page_index = page_index
@@ -110,7 +120,7 @@ class PDFPageCanvas(QWidget):
             self._selected_text = ""
             self._last_sel_rect_pdf = None
         if new_zoom is not None:
-            self.zoom = max(0.35, min(4.0, new_zoom))
+            self.zoom = max(0.35, min(4.5, new_zoom))
 
         if not self.engine.doc or self.engine.page_count == 0:
             self._pixmap = None
@@ -119,11 +129,31 @@ class PDFPageCanvas(QWidget):
             return
 
         self.page_index = max(0, min(self.page_index, self.engine.page_count - 1))
-        png_bytes, w, h = self.engine.render_page_png_bytes(self.page_index, zoom=self.zoom)
-        pix = QPixmap()
-        pix.loadFromData(png_bytes, "PNG")
+        dpr = max(1.0, float(self.devicePixelRatioF() if hasattr(self, "devicePixelRatioF") else 1.0))
+
+        # Renderiza com Supersampling (ex: 2.5x / 300 DPI) e faz downsampling suave (SmoothTransformation)
+        # para eliminar qualquer serrilhado ou variação de espessura nas fontes do PDF
+        rgb_bytes, pix_w, pix_h, stride, logical_w, logical_h = self.engine.render_page_raw_rgb(
+            self.page_index, zoom=self.zoom, supersample=max(self.supersample, dpr * 1.8)
+        )
+        qimg = QImage(rgb_bytes, pix_w, pix_h, stride, QImage.Format.Format_RGB888).copy()
+
+        target_phys_w = max(1, int(round(logical_w * dpr)))
+        target_phys_h = max(1, int(round(logical_h * dpr)))
+        if (pix_w, pix_h) != (target_phys_w, target_phys_h):
+            qimg = qimg.scaled(
+                target_phys_w,
+                target_phys_h,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+
+        pix = QPixmap.fromImage(qimg)
+        pix.setDevicePixelRatio(dpr)
         self._pixmap = pix
-        self.setFixedSize(w, h)
+        self._logical_w = logical_w
+        self._logical_h = logical_h
+        self.setFixedSize(logical_w, logical_h)
         self._text_blocks = self.engine.get_text_blocks(self.page_index)
         self.update()
 
@@ -142,13 +172,17 @@ class PDFPageCanvas(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
 
         if not self._pixmap:
             painter.fillRect(self.rect(), QColor(30, 41, 59))
             return
 
-        # 1. Página renderizada do PDF
+        # 1. Página renderizada do PDF em Ultra HD + Borda sutil de folha de papel
         painter.drawPixmap(0, 0, self._pixmap)
+        painter.setPen(QPen(QColor(148, 163, 184, 110), 1.0))
+        painter.drawRect(0, 0, self._logical_w - 1, self._logical_h - 1)
 
         # 2. Destaques de Busca (Ctrl+F) em laranja/amarelo vivo
         for sr in self.search_highlight_rects_pdf:
