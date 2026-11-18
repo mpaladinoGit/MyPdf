@@ -64,5 +64,30 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\MyPDFSt
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\MyPDFStudio_ToPDF"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\assets\logo.ico"""; Tasks: assocpdf
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\MyPDFStudio_ToPDF\command"; ValueType: string; ValueName: ""; ValueData: """{app}\MyPDFStudio.exe"" --to-pdf ""%1"""; Tasks: assocpdf
 
+; Habilita Painel de Pré-Visualização (Alt+P) e Miniaturas da 1ª Página (MyPDFThumbnailHandler.dll) no Windows Explorer
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"; ValueType: dword; ValueName: "ShowPreviewHandlers"; ValueData: "1"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"; ValueType: dword; ValueName: "IconsOnly"; ValueData: "0"; Tasks: assocpdf
+
+Root: HKCU; Subkey: "Software\Classes\.pdf\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MSEdgePDF\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\ChromeHTML\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"; Tasks: assocpdf
+
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; ValueType: string; ValueName: ""; ValueData: "MyPDF Studio Thumbnail Provider"; Flags: uninsdeletekey; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; ValueType: string; ValueName: "AppID"; ValueData: "{{AB8902B4-09CA-4bb6-B78D-A8F59079A8D5}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: ""; ValueData: "mscoree.dll"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Both"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: "Class"; ValueData: "MyPDFShellExt.PdfThumbnailProvider"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: "Assembly"; ValueData: "MyPDFThumbnailHandler, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: "RuntimeVersion"; ValueData: "v4.0.30319"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}\InprocServer32"; ValueType: string; ValueName: "CodeBase"; ValueData: "file:///{app}/assets/MyPDFThumbnailHandler.dll"; Tasks: assocpdf
+
+Root: HKCU; Subkey: "Software\Classes\.pdf\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueName: ""; ValueData: "{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueName: ""; ValueData: "{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueName: ""; ValueData: "{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MSEdgePDF\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueName: ""; ValueData: "{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\ChromeHTML\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueName: ""; ValueData: "{{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"; Tasks: assocpdf
+
 [Run]
 Filename: "{app}\MyPDFStudio.exe"; Description: "Iniciar o MyPDF Studio agora"; Flags: nowait postinstall skipifsilent

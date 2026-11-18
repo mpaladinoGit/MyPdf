@@ -20,6 +20,10 @@ from typing import Tuple
 
 PROG_ID = "MyPDFStudio.Document"
 APP_NAME = "MyPDF Studio"
+THUMB_CLSID = "{B4E8A1D2-7C3F-4E9A-8B5D-2F1C9E0A4B7D}"
+PREVIEW_CLSID = "{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}"
+SHELLEX_PREVIEW_GUID = "{8895b1c6-b41f-4c1c-a562-0d564250836f}"
+SHELLEX_THUMB_GUID = "{E357FCCD-A995-4576-B01F-234630154E96}"
 
 
 def get_app_executable_and_icon() -> Tuple[str, str]:
@@ -171,6 +175,68 @@ def register_pdf_association(open_windows_settings: bool = False) -> Tuple[bool,
             "",
             f'{cmd_base} --to-pdf "%1"',
         )
+
+        # 6. Habilita Pré-Visualização (Painel de Visualização Alt+P) e Miniaturas da 1ª Página no Windows Explorer
+        try:
+            adv_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced"
+            _set_reg_value(hkcu, adv_key, "ShowPreviewHandlers", 1, winreg.REG_DWORD)
+            _set_reg_value(hkcu, adv_key, "IconsOnly", 0, winreg.REG_DWORD)
+
+            # Registra o Preview Handler nativo ({8895b1c6-b41f-4c1c-a562-0d564250836f}) em todas as classes de PDF
+            for pdf_cls in (
+                "Software\\Classes\\.pdf",
+                f"Software\\Classes\\{PROG_ID}",
+                "Software\\Classes\\SystemFileAssociations\\.pdf",
+                "Software\\Classes\\MSEdgePDF",
+                "Software\\Classes\\ChromeHTML",
+            ):
+                _set_reg_value(
+                    hkcu,
+                    f"{pdf_cls}\\ShellEx\\{SHELLEX_PREVIEW_GUID}",
+                    "",
+                    PREVIEW_CLSID,
+                )
+
+            # Registra o provedor de miniaturas 64-bit (MyPDFThumbnailHandler.dll) se presente
+            dll_dir = os.path.dirname(ico_path)
+            thumb_dll = os.path.join(dll_dir, "MyPDFThumbnailHandler.dll")
+            if not os.path.exists(thumb_dll):
+                from core import get_app_base_dir
+                thumb_dll = os.path.join(get_app_base_dir(), "assets", "MyPDFThumbnailHandler.dll")
+
+            if os.path.exists(thumb_dll):
+                codebase_uri = "file:///" + os.path.abspath(thumb_dll).replace("\\", "/")
+                clsid_base = f"Software\\Classes\\CLSID\\{THUMB_CLSID}"
+                _set_reg_value(hkcu, clsid_base, "", "MyPDF Studio Thumbnail Provider")
+                _set_reg_value(hkcu, clsid_base, "AppID", "{AB8902B4-09CA-4bb6-B78D-A8F59079A8D5}")
+                inproc = f"{clsid_base}\\InprocServer32"
+                _set_reg_value(hkcu, inproc, "", "mscoree.dll")
+                _set_reg_value(hkcu, inproc, "ThreadingModel", "Both")
+                _set_reg_value(hkcu, inproc, "Class", "MyPDFShellExt.PdfThumbnailProvider")
+                _set_reg_value(
+                    hkcu,
+                    inproc,
+                    "Assembly",
+                    "MyPDFThumbnailHandler, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+                )
+                _set_reg_value(hkcu, inproc, "RuntimeVersion", "v4.0.30319")
+                _set_reg_value(hkcu, inproc, "CodeBase", codebase_uri)
+
+                for pdf_cls in (
+                    "Software\\Classes\\.pdf",
+                    f"Software\\Classes\\{PROG_ID}",
+                    "Software\\Classes\\SystemFileAssociations\\.pdf",
+                    "Software\\Classes\\MSEdgePDF",
+                    "Software\\Classes\\ChromeHTML",
+                ):
+                    _set_reg_value(
+                        hkcu,
+                        f"{pdf_cls}\\ShellEx\\{SHELLEX_THUMB_GUID}",
+                        "",
+                        THUMB_CLSID,
+                    )
+        except Exception:
+            pass
 
         notify_windows_shell_refresh()
 
