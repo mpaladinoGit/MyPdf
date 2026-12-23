@@ -41,6 +41,8 @@ def main():
 
     from PyQt6.QtWidgets import QApplication, QMessageBox
     from PyQt6.QtGui import QIcon
+    import traceback
+    from datetime import datetime
     from core import get_app_base_dir
     from ui.main_window import MyPDFMainWindow
     from core.converter import DocumentConverter
@@ -48,6 +50,30 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("MyPDF Studio")
     app.setOrganizationName("MyPDF Studio")
+
+    def _global_excepthook(exc_type, exc_value, exc_tb):
+        details = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+        try:
+            log_dir = os.path.join(
+                os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                "MyPDFStudio",
+            )
+            os.makedirs(log_dir, exist_ok=True)
+            log_file = os.path.join(log_dir, "crash.log")
+            with open(log_file, "a", encoding="utf-8") as f:
+                f.write(f"\n[{datetime.now().isoformat()}]\n{details}\n")
+        except Exception:
+            pass
+        try:
+            QMessageBox.critical(
+                None,
+                "MyPDF Studio — Erro Inesperado",
+                f"Ocorreu um erro inesperado, mas o aplicativo tentará continuar aberto:\n\n{exc_type.__name__}: {exc_value}",
+            )
+        except Exception:
+            pass
+
+    sys.excepthook = _global_excepthook
 
     base_dir = get_app_base_dir()
     ico_path = os.path.join(base_dir, "assets", "logo.ico")

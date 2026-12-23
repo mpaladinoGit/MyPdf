@@ -18,6 +18,7 @@ Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
 ChangesAssociations=yes
+CloseApplicationsFilter=MyPDFStudio.exe
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
@@ -28,7 +29,8 @@ Name: "assocpdf"; Description: "Associar arquivos .PDF ao MyPDF Studio e adicion
 
 [Files]
 Source: "c:\Users\marco\projetos\Mypdf\dist\MyPDFStudio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "c:\Users\marco\projetos\Mypdf\assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "c:\Users\marco\projetos\Mypdf\assets\*"; DestDir: "{app}\assets"; Excludes: "MyPDFThumbnailHandler.dll"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "c:\Users\marco\projetos\Mypdf\assets\MyPDFThumbnailHandler.dll"; DestDir: "{app}\assets"; Flags: onlyifdoesntexist
 Source: "c:\Users\marco\projetos\Mypdf\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -38,9 +40,20 @@ Name: "{autodesktop}\MyPDF Studio"; Filename: "{app}\MyPDFStudio.exe"; IconFilen
 [Registry]
 ; ProgID MyPDFStudio.Document
 Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document"; ValueType: string; ValueName: ""; ValueData: "Documento PDF (MyPDF Studio)"; Flags: uninsdeletekey; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Documento PDF (MyPDF Studio)"; Tasks: assocpdf
 Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\assets\logo.ico"",0"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "MyPDF Studio"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Leitor, Editor, OCR e Conversor Completo de PDF para Windows"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\assets\logo.ico"",0"; Tasks: assocpdf
 Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\shell\open"; ValueType: string; ValueName: ""; ValueData: "Abrir no MyPDF Studio"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\shell\open"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\assets\logo.ico"""; Tasks: assocpdf
 Root: HKCU; Subkey: "Software\Classes\MyPDFStudio.Document\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\MyPDFStudio.exe"" ""%1"""; Tasks: assocpdf
+
+; Applications\MyPDFStudio.exe (nome e ícone corretos no menu 'Abrir com' do Windows)
+Root: HKCU; Subkey: "Software\Classes\Applications\MyPDFStudio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "MyPDF Studio"; Flags: uninsdeletekey; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\Applications\MyPDFStudio.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\assets\logo.ico"",0"; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\Applications\MyPDFStudio.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\MyPDFStudio.exe"" ""%1"""; Tasks: assocpdf
+Root: HKCU; Subkey: "Software\Classes\Applications\MyPDFStudio.exe\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""; Tasks: assocpdf
 
 ; Extensão .pdf e Aplicativos Padrão do Windows 10/11
 Root: HKCU; Subkey: "Software\Classes\.pdf"; ValueType: string; ValueName: ""; ValueData: "MyPDFStudio.Document"; Tasks: assocpdf

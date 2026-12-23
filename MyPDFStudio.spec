@@ -37,6 +37,7 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=['c:/Users/marco/projetos/Mypdf/assets/logo.ico'],
+    version='c:/Users/marco/projetos/Mypdf/version_info.txt',
 )
 coll = COLLECT(
     exe,

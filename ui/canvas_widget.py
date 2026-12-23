@@ -14,6 +14,7 @@ from PyQt6.QtGui import (
     QBrush,
     QCursor,
     QAction,
+    QKeySequence,
     QGuiApplication,
 )
 from PyQt6.QtWidgets import QWidget, QMenu, QMessageBox
@@ -250,7 +251,7 @@ class PDFPageCanvas(QWidget):
     # ------------------------------------------------------------------
     def keyPressEvent(self, event):
         if event.matches(
-            Qt.Key.Key_Copy
+            QKeySequence.StandardKey.Copy
         ) or (
             event.key() == Qt.Key.Key_C
             and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)

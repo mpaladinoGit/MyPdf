@@ -211,7 +211,29 @@ class PDFDocumentTab(QWidget):
             )
             if not ok or not pw:
                 return False
-            self.engine.open(file_path, password=pw)
+            try:
+                self.engine.open(file_path, password=pw)
+            except PermissionError:
+                QMessageBox.warning(
+                    self,
+                    "Senha Incorreta",
+                    f"A senha informada para '{os.path.basename(file_path)}' está incorreta.",
+                )
+                return False
+            except Exception as e:
+                QMessageBox.critical(
+                    self,
+                    "Erro ao Abrir PDF",
+                    f"Não foi possível abrir o arquivo:\n{e}",
+                )
+                return False
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "Erro ao Abrir PDF",
+                f"Não foi possível abrir o arquivo:\n{e}",
+            )
+            return False
 
         self.refresh_all(reset_page=True)
         return True

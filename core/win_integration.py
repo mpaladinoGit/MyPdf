@@ -29,45 +29,89 @@ SHELLEX_THUMB_GUID = "{E357FCCD-A995-4576-B01F-234630154E96}"
 def get_app_executable_and_icon() -> Tuple[str, str]:
     """
     Retorna (comando_base_executavel, caminho_do_icone_ico).
-    Se estiver rodando empacotado (.exe), usa sys.executable.
-    Se estiver rodando via Python, usa pythonw.exe + main.py.
+    Prioriza o executável compilado MyPDFStudio.exe para que o Windows exiba
+    'MyPDF Studio' (e nunca 'Python') no menu 'Abrir com'.
     """
     from core import get_app_base_dir
 
     base_dir = get_app_base_dir()
-    ico_path = os.path.join(base_dir, "assets", "logo.ico")
+    fallback_ico = os.path.join(base_dir, "assets", "logo.ico")
 
     if getattr(sys, "frozen", False):
         exe_path = os.path.abspath(sys.executable)
+        exe_ico = os.path.join(os.path.dirname(exe_path), "assets", "logo.ico")
+        ico_path = exe_ico if os.path.exists(exe_ico) else fallback_ico
         if not os.path.exists(ico_path):
             ico_path = exe_path
         return f'"{exe_path}"', ico_path
 
-    # Usa o executável GUI assinado digitalmente (pythonw.exe) + main.py instalado ou local
-    installed_main = os.path.join(
-        os.environ.get("LOCALAPPDATA", ""),
-        "Programs",
-        "MyPDFStudio",
-        "main.py",
-    )
-    installed_ico = os.path.join(
-        os.environ.get("LOCALAPPDATA", ""),
-        "Programs",
-        "MyPDFStudio",
-        "assets",
-        "logo.ico",
-    )
+    exe_candidates = [
+        os.path.join(
+            os.environ.get("LOCALAPPDATA", ""),
+            "Programs",
+            "MyPDFStudio",
+            "MyPDFStudio.exe",
+        ),
+        os.path.join(base_dir, "dist", "MyPDFStudio", "MyPDFStudio.exe"),
+        os.path.join(base_dir, "MyPDFStudio.exe"),
+    ]
+    for cand in exe_candidates:
+        if cand and os.path.exists(cand):
+            abs_exe = os.path.abspath(cand)
+            cand_ico = os.path.join(os.path.dirname(abs_exe), "assets", "logo.ico")
+            ico_path = cand_ico if os.path.exists(cand_ico) else fallback_ico
+            if not os.path.exists(ico_path):
+                ico_path = abs_exe
+            return f'"{abs_exe}"', ico_path
+
+    # Último fallback caso nenhum executável compilado exista
     python_exe = sys.executable
     pythonw = os.path.join(os.path.dirname(python_exe), "pythonw.exe")
     runner = pythonw if os.path.exists(pythonw) else python_exe
-
-    if os.path.exists(installed_main):
-        return f'"{runner}" "{os.path.abspath(installed_main)}"', (
-            installed_ico if os.path.exists(installed_ico) else ico_path
-        )
-
     main_script = os.path.join(base_dir, "main.py")
-    return f'"{runner}" "{main_script}"', ico_path
+    return f'"{runner}" "{main_script}"', fallback_ico
+
+
+def _cleanup_python_from_pdf_openwith():
+    """Remove entradas residuais de pythonw.exe/python.exe do menu 'Abrir com' de .pdf."""
+    subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.pdf\\OpenWithList"
+    try:
+        key = winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            subkey,
+            0,
+            winreg.KEY_READ | winreg.KEY_WRITE,
+        )
+    except OSError:
+        return
+
+    try:
+        values = []
+        idx = 0
+        while True:
+            try:
+                values.append(winreg.EnumValue(key, idx))
+                idx += 1
+            except OSError:
+                break
+
+        mru_list = ""
+        removed_letters = set()
+        for name, data, _vtype in values:
+            if name.lower() == "mrulist" and isinstance(data, str):
+                mru_list = data
+            elif isinstance(data, str) and data.strip().lower() in ("pythonw.exe", "python.exe"):
+                try:
+                    winreg.DeleteValue(key, name)
+                    removed_letters.add(name)
+                except OSError:
+                    pass
+
+        if removed_letters and mru_list:
+            new_mru = "".join(ch for ch in mru_list if ch not in removed_letters)
+            winreg.SetValueEx(key, "MRUList", 0, winreg.REG_SZ, new_mru)
+    finally:
+        winreg.CloseKey(key)
 
 
 def _set_reg_value(root, subkey: str, name: str, value, reg_type=winreg.REG_SZ):
@@ -101,6 +145,24 @@ def register_pdf_association(open_windows_settings: bool = False) -> Tuple[bool,
         _set_reg_value(hkcu, f"Software\\Classes\\{PROG_ID}\\DefaultIcon", "", f'"{ico_path}",0')
         _set_reg_value(
             hkcu,
+            f"Software\\Classes\\{PROG_ID}\\Application",
+            "ApplicationName",
+            APP_NAME,
+        )
+        _set_reg_value(
+            hkcu,
+            f"Software\\Classes\\{PROG_ID}\\Application",
+            "ApplicationDescription",
+            "Leitor, Editor, OCR e Conversor Completo de PDF para Windows",
+        )
+        _set_reg_value(
+            hkcu,
+            f"Software\\Classes\\{PROG_ID}\\Application",
+            "ApplicationIcon",
+            f'"{ico_path}",0',
+        )
+        _set_reg_value(
+            hkcu,
             f"Software\\Classes\\{PROG_ID}\\shell\\open",
             "",
             "Abrir no MyPDF Studio",
@@ -117,6 +179,13 @@ def register_pdf_association(open_windows_settings: bool = False) -> Tuple[bool,
             "",
             f'{cmd_base} "%1"',
         )
+
+        # 1b. Registra Applications\MyPDFStudio.exe para nome e ícone corretos no menu 'Abrir com'
+        app_key = "Software\\Classes\\Applications\\MyPDFStudio.exe"
+        _set_reg_value(hkcu, app_key, "FriendlyAppName", APP_NAME)
+        _set_reg_value(hkcu, f"{app_key}\\DefaultIcon", "", f'"{ico_path}",0')
+        _set_reg_value(hkcu, f"{app_key}\\shell\\open\\command", "", f'{cmd_base} "%1"')
+        _set_reg_value(hkcu, f"{app_key}\\SupportedTypes", ".pdf", "")
 
         # 2. Associa extensão .pdf ao ProgID e adiciona em OpenWithProgids
         _set_reg_value(hkcu, "Software\\Classes\\.pdf", "", PROG_ID)
@@ -237,6 +306,9 @@ def register_pdf_association(open_windows_settings: bool = False) -> Tuple[bool,
                     )
         except Exception:
             pass
+
+        # 7. Remove entradas residuais de pythonw.exe/python.exe do 'Abrir com' de .pdf
+        _cleanup_python_from_pdf_openwith()
 
         notify_windows_shell_refresh()
 
